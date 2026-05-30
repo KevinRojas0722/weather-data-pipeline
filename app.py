@@ -10,6 +10,23 @@ from db import connect, run_query
 
 st.set_page_config(page_title="San José Weather", page_icon="🌦", layout="wide")
 
+# warm for temperature, cool for rain - reused across all charts
+TEMP = "#e8590c"
+RAIN = "#1c7ed6"
+
+
+def style(fig, height=340):
+    # one place to keep all charts looking the same
+    fig.update_layout(
+        template="plotly_white",
+        height=height,
+        margin=dict(l=10, r=10, t=30, b=10),
+        hovermode="x unified",
+        font=dict(size=13),
+        title=None,
+    )
+    return fig
+
 
 @st.cache_data
 def load(name):
@@ -47,14 +64,18 @@ with c4:
 st.divider()
 
 st.subheader("Monthly temperature trend")
-fig = px.line(monthly, x="month", y="avg_temp", markers=True,
-              labels={"month": "", "avg_temp": "Avg temp (°C)"})
-st.plotly_chart(fig, width="stretch")
+fig = px.area(monthly, x="month", y="avg_temp", markers=True,
+              labels={"month": "", "avg_temp": "Avg temp (°C)"},
+              color_discrete_sequence=[TEMP])
+fig.update_traces(hovertemplate="%{y} °C")
+st.plotly_chart(style(fig), width="stretch")
 
 st.subheader("Daily temperature pattern (24h)")
 fig = px.line(hourly, x="hour", y="avg_temp", markers=True,
-              labels={"hour": "Hour of day", "avg_temp": "Avg temp (°C)"})
-st.plotly_chart(fig, width="stretch")
+              labels={"hour": "Hour of day", "avg_temp": "Avg temp (°C)"},
+              color_discrete_sequence=[TEMP])
+fig.update_traces(hovertemplate="%{y} °C")
+st.plotly_chart(style(fig), width="stretch")
 
 left, right = st.columns(2)
 with left:
@@ -63,20 +84,34 @@ with left:
     bars = rainiest.copy()
     bars["date"] = bars["date"].astype(str)
     fig = px.bar(bars, x="date", y="total_rain",
-                 labels={"date": "", "total_rain": "Rain (mm)"})
+                 labels={"date": "", "total_rain": "Rain (mm)"},
+                 color="total_rain", color_continuous_scale="Blues")
     fig.update_xaxes(type="category")
-    st.plotly_chart(fig, width="stretch")
+    fig.update_layout(coloraxis_showscale=False)
+    fig.update_traces(hovertemplate="%{y} mm")
+    st.plotly_chart(style(fig), width="stretch")
 with right:
     st.subheader("Weekend vs weekday")
-    fig = px.bar(weekend, x="day_type", y="avg_daily_rain", color="day_type",
-                 labels={"day_type": "", "avg_daily_rain": "Avg daily rain (mm)"})
+    fig = px.bar(weekend, x="day_type", y="avg_daily_rain",
+                 labels={"day_type": "", "avg_daily_rain": "Avg daily rain (mm)"},
+                 color="day_type", color_discrete_sequence=[RAIN, "#74c0fc"])
     fig.update_layout(showlegend=False)
-    st.plotly_chart(fig, width="stretch")
+    fig.update_traces(hovertemplate="%{y} mm")
+    st.plotly_chart(style(fig), width="stretch")
 
 st.divider()
 
 st.subheader("Next 7 days (forecast)")
-fig = px.line(forecast, x="date", y="avg_temp", markers=True,
-              labels={"date": "", "avg_temp": "Avg temp (°C)"})
-st.plotly_chart(fig, width="stretch")
-st.dataframe(forecast, width="stretch", hide_index=True)
+fc_temp, fc_rain = st.columns(2)
+with fc_temp:
+    fig = px.line(forecast, x="date", y="avg_temp", markers=True,
+                  labels={"date": "", "avg_temp": "Avg temp (°C)"},
+                  color_discrete_sequence=[TEMP])
+    fig.update_traces(hovertemplate="%{y} °C")
+    st.plotly_chart(style(fig), width="stretch")
+with fc_rain:
+    fig = px.bar(forecast, x="date", y="total_rain",
+                 labels={"date": "", "total_rain": "Rain (mm)"},
+                 color_discrete_sequence=[RAIN])
+    fig.update_traces(hovertemplate="%{y} mm")
+    st.plotly_chart(style(fig), width="stretch")

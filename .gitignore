@@ -1,0 +1,14 @@
+# venv
+.venv/
+
+# python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# data files are heavy, keep the folder but not the content
+data/*.parquet
+data/*.csv
+
+# streamlit secrets
+.streamlit/secrets.toml

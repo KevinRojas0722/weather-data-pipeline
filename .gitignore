@@ -9,6 +9,7 @@ __pycache__/
 # data files are heavy, keep the folder but not the content
 data/*.parquet
 data/*.csv
+data/*.json
 
 # streamlit secrets
 .streamlit/secrets.toml

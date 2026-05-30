@@ -15,6 +15,9 @@ TEMP = "#f59e0b"
 RAIN = "#38bdf8"
 GRID = "rgba(148,163,184,0.15)"
 
+# hide the plotly toolbar - cleaner, more product-like
+CHART = {"displayModeBar": False}
+
 CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -67,9 +70,30 @@ def style(fig, title, height=340):
         margin=dict(l=10, r=10, t=55, b=10),
         hovermode="x unified",
         hoverlabel=dict(bgcolor="#1e293b", bordercolor="#334155", font=dict(color="#e2e8f0")),
-        xaxis=dict(showgrid=False),
+        xaxis=dict(showgrid=False, showspikes=True, spikecolor="#475569",
+                   spikethickness=1, spikemode="across", spikedash="dot"),
         yaxis=dict(showgrid=True, gridcolor=GRID, zeroline=False),
     )
+    return fig
+
+
+def temp_area(df, x, xlabel, title, height=340):
+    fig = px.area(df, x=x, y="avg_temp",
+                  labels={x: xlabel, "avg_temp": "°C"}, color_discrete_sequence=[TEMP])
+    fig.update_traces(
+        mode="lines", line=dict(width=3, shape="spline"), fill="tozeroy",
+        # most of the fill (below the zoomed view) stays transparent, fading up
+        # to a soft amber near the line so the gradient reads inside the band
+        fillgradient=dict(type="vertical",
+                          colorscale=[[0, "rgba(245,158,11,0.0)"],
+                                      [0.7, "rgba(245,158,11,0.05)"],
+                                      [1, "rgba(245,158,11,0.35)"]]),
+        hovertemplate="%{y} °C",
+    )
+    style(fig, title, height)
+    # zoom the y-axis around the data so the line shows its real movement,
+    # instead of a flat band squashed at the top of a 0-based axis
+    fig.update_yaxes(range=[df["avg_temp"].min() - 1, df["avg_temp"].max() + 1])
     return fig
 
 
@@ -122,16 +146,10 @@ st.markdown('<div class="kpi-row">' + "".join(cards) + "</div>", unsafe_allow_ht
 
 st.markdown("")
 
-fig = px.area(monthly, x="month", y="avg_temp", markers=True,
-              labels={"month": "", "avg_temp": "°C"}, color_discrete_sequence=[TEMP])
-# translucent fill so the navy shows through instead of a solid block
-fig.update_traces(fillcolor="rgba(245,158,11,0.18)", hovertemplate="%{y} °C")
-st.plotly_chart(style(fig, "Monthly temperature trend"), width="stretch")
+st.plotly_chart(temp_area(monthly, "month", "", "Monthly temperature trend"), width="stretch", config=CHART)
 
-fig = px.line(hourly, x="hour", y="avg_temp", markers=True,
-              labels={"hour": "Hour of day", "avg_temp": "°C"}, color_discrete_sequence=[TEMP])
-fig.update_traces(hovertemplate="%{y} °C")
-st.plotly_chart(style(fig, "Daily temperature pattern (24h)"), width="stretch")
+st.plotly_chart(temp_area(hourly, "hour", "Hour of day", "Daily temperature pattern (24h)"),
+                width="stretch", config=CHART)
 
 left, right = st.columns(2)
 with left:
@@ -142,15 +160,15 @@ with left:
                  color="total_rain", color_continuous_scale=["#155e75", "#38bdf8"])
     fig.update_xaxes(type="category")
     fig.update_layout(coloraxis_showscale=False)
-    fig.update_traces(hovertemplate="%{y} mm")
-    st.plotly_chart(style(fig, "Top 10 rainiest days"), width="stretch")
+    fig.update_traces(marker_cornerradius=6, hovertemplate="%{y} mm")
+    st.plotly_chart(style(fig, "Top 10 rainiest days"), width="stretch", config=CHART)
 with right:
     fig = px.bar(weekend, x="day_type", y="avg_daily_rain",
                  labels={"day_type": "", "avg_daily_rain": "mm"},
                  color="day_type", color_discrete_sequence=[RAIN, "#0ea5e9"])
     fig.update_layout(showlegend=False)
-    fig.update_traces(hovertemplate="%{y} mm")
-    st.plotly_chart(style(fig, "Weekend vs weekday"), width="stretch")
+    fig.update_traces(marker_cornerradius=10, hovertemplate="%{y} mm")
+    st.plotly_chart(style(fig, "Weekend vs weekday"), width="stretch", config=CHART)
 
 st.divider()
 
@@ -158,12 +176,9 @@ st.markdown('<div class="eyebrow" style="color:#38bdf8;font-weight:600;letter-sp
             'text-transform:uppercase;font-size:0.8rem;">Forecast</div>', unsafe_allow_html=True)
 fc_temp, fc_rain = st.columns(2)
 with fc_temp:
-    fig = px.line(forecast, x="date", y="avg_temp", markers=True,
-                  labels={"date": "", "avg_temp": "°C"}, color_discrete_sequence=[TEMP])
-    fig.update_traces(hovertemplate="%{y} °C")
-    st.plotly_chart(style(fig, "Next 7 days · temperature"), width="stretch")
+    st.plotly_chart(temp_area(forecast, "date", "", "Next 7 days · temperature"), width="stretch", config=CHART)
 with fc_rain:
     fig = px.bar(forecast, x="date", y="total_rain", labels={"date": "", "total_rain": "mm"},
                  color_discrete_sequence=[RAIN])
-    fig.update_traces(hovertemplate="%{y} mm")
-    st.plotly_chart(style(fig, "Next 7 days · rain"), width="stretch")
+    fig.update_traces(marker_cornerradius=6, hovertemplate="%{y} mm")
+    st.plotly_chart(style(fig, "Next 7 days · rain"), width="stretch", config=CHART)

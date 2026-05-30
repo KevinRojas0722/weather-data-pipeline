@@ -13,3 +13,6 @@ data/*.json
 
 # streamlit secrets
 .streamlit/secrets.toml
+
+# editor / tooling
+.claude/

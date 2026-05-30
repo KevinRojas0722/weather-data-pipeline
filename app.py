@@ -23,7 +23,6 @@ def style(fig, height=340):
         margin=dict(l=10, r=10, t=30, b=10),
         hovermode="x unified",
         font=dict(size=13),
-        title=None,
     )
     return fig
 
@@ -53,13 +52,13 @@ c1, c2, c3, c4 = st.columns(4)
 c1.metric("Avg temperature", f"{monthly['avg_temp'].mean():.1f} °C")
 with c2:
     st.metric("Hottest day", f"{hottest['avg_temp']} °C")
-    st.caption(str(hottest["date"]))
+    st.caption(str(hottest["date"])[:10])
 with c3:
     st.metric("Coldest day", f"{coldest['avg_temp']} °C")
-    st.caption(str(coldest["date"]))
+    st.caption(str(coldest["date"])[:10])
 with c4:
     st.metric("Wettest day", f"{wettest['total_rain']} mm")
-    st.caption(str(wettest["date"]))
+    st.caption(str(wettest["date"])[:10])
 
 st.divider()
 
